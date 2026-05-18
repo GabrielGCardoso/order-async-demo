@@ -36,6 +36,11 @@ Se você preferir subir primeiro o ecossistema do Kafka para garantir que ele es
 docker compose up zookeeper kafka kafka-ui -d
 ```
 
+- Para subir as aplicações pode rodar o comando:
+```bash
+docker compose up order-service-1 order-service-2
+```
+
 Dica: Para derrubar todo o ambiente limpando volumes antigos e tabelas de roteamento de DNS do Docker, utilize:
 ```
 docker compose down --volumes --remove-orphans
