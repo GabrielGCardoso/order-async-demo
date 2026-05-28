@@ -3,6 +3,7 @@ package com.example.order_async_demo.config;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -16,6 +17,13 @@ import org.springframework.kafka.support.ExponentialBackOffWithMaxRetries;
 
 @Configuration
 public class KafkaConfig {
+
+    // Kafka consumer concurrency level - controls the number of parallel threads
+    // processing messages. Set via application property kafka.concurrency.level
+    // Default: 1 (sequential processing). Set to 2 to match the 2 partitions
+    // in the orders.created topic for improved throughput.
+    @Value("${kafka.concurrency.level:1}")
+    private int concurrencyLevel;
 
     // criando os topicos com as duas particoes para maior disponibilidade
     @Bean
@@ -122,6 +130,10 @@ public class KafkaConfig {
         factory.setConsumerFactory(consumerFactory);
 
         factory.setCommonErrorHandler(errorHandler);
+
+        // Configure concurrency level for parallel message processing
+        // Each concurrent thread can process a different partition
+        factory.setConcurrency(concurrencyLevel);
 
         factory.getContainerProperties()
                 .setDeliveryAttemptHeader(true);
