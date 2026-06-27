@@ -36,9 +36,35 @@ Se você preferir subir primeiro o ecossistema do Kafka para garantir que ele es
 docker compose up zookeeper kafka kafka-ui -d
 ```
 
-- Para subir as aplicações pode rodar o comando:
+### 2. Criar os tópicos (somente ambiente local)
+Em produção, os tópicos são provisionados pela infra (Terraform, Helm, etc.). Localmente, use o script Node em `scripts/kafka-topics/` — ele **não faz parte** da aplicação Java:
+
+```bash
+./scripts/create-kafka-topics.sh
+```
+
+Requisito: Node.js instalado localmente.
+
+Ou diretamente:
+
+```bash
+cd scripts/kafka-topics && npm install
+KAFKA_BOOTSTRAP_SERVERS=localhost:9092 npm run create
+```
+
+O utilitário verifica tópicos existentes, cria os que faltam e encerra. A aplicação Spring Boot **não** cria tópicos ao subir.
+
+### 3. Subir as aplicações
+- Para subir as aplicações no Docker (já inclui a criação dos tópicos via serviço `kafka-init`):
 ```bash
 docker compose up order-service-1 order-service-2
+```
+
+- Para desenvolvimento local fora do Docker, crie os tópicos antes de rodar a app:
+```bash
+docker compose up zookeeper kafka kafka-ui -d
+./scripts/create-kafka-topics.sh
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8083"
 ```
 
 Dica: Para derrubar todo o ambiente limpando volumes antigos e tabelas de roteamento de DNS do Docker, utilize:
@@ -73,7 +99,9 @@ Por lá você consegue ver as 2 partições ativas, o consumo das mensagens por 
 ## 💡 Desenvolvimento Local (Fora do Docker)
 Se quiser rodar uma instância extra do projeto direto pela sua IDE ou terminal local para testes rápidos, o projeto está configurado com Spring Profiles.
 
-Para rodar local na porta 8083 apontando para o Kafka exposto na sua máquina:
+1. Suba o Kafka: `docker compose up zookeeper kafka kafka-ui -d`
+2. Crie os tópicos: `./scripts/create-kafka-topics.sh`
+3. Rode a aplicação na porta desejada:
 
 ```Bash
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8083"

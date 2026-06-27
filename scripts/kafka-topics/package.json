@@ -1,0 +1,12 @@
+{
+  "name": "kafka-topics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local-only utility to create Kafka topics for order-async-demo",
+  "scripts": {
+    "create": "node create-topics.js"
+  },
+  "dependencies": {
+    "kafkajs": "^2.2.4"
+  }
+}

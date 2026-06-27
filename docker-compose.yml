@@ -20,8 +20,7 @@ services:
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      # # Desativa a criação automática de tópicos
-      # KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
@@ -48,6 +47,20 @@ services:
     networks:
       - kafka-network
 
+  kafka-init:
+    build:
+      context: ./scripts/kafka-topics
+      dockerfile: Dockerfile
+    container_name: kafka-init
+    environment:
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+    depends_on:
+      kafka:
+        condition: service_healthy
+    networks:
+      - kafka-network
+    restart: "no"
+
   # Instância 1 do Spring Boot
   order-service-1:
     build: .
@@ -59,6 +72,8 @@ services:
     ports:
       - "8080:8080"
     depends_on:
+      kafka-init:
+        condition: service_completed_successfully
       kafka:
         condition: service_healthy
     networks:
@@ -75,6 +90,8 @@ services:
     ports:
       - "8081:8081"
     depends_on:
+      kafka-init:
+        condition: service_completed_successfully
       kafka:
         condition: service_healthy
     networks:

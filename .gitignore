@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Node (local scripts) ###
+scripts/kafka-topics/node_modules/

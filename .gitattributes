@@ -1,2 +1,8 @@
-/mvnw text eol=lf
-*.cmd text eol=crlf
+# Estes atributos são usados para controlar como o Git trata os finais de linha (EOL) de arquivos específicos neste repositório.
+# Eles existem para garantir que os arquivos tenham o formato de EOL correto dependendo do sistema operacional, evitando problemas ao clonar ou contribuir com o código em ambientes diferentes.
+
+# Força o arquivo 'mvnw' a sempre usar EOL estilo UNIX (LF)
+ /mvnw text eol=lf
+
+# Força todos os arquivos com extensão '.cmd' a usar EOL estilo Windows (CRLF)
+ *.cmd text eol=crlf
