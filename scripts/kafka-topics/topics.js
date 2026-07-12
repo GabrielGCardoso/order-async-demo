@@ -1,7 +1,13 @@
+// Names must match OrderTopics + exponential backoff delays (2000 → 3000).
+// deixando os nomes com padrao diferente order-${sufixo}-create
 const TOPICS = [
-  { name: "orders.created", partitions: 2, replicas: 1 },
-  { name: "orders.created-retry", partitions: 2, replicas: 1 },
-  { name: "orders.created.dlq", partitions: 1, replicas: 1 },
+  { name: "order-create", partitions: 2, replicas: 1 },
+  { name: "order-2000-retry-create", partitions: 2, replicas: 1 },
+  // { name: "order-3000-retry-create", partitions: 2, replicas: 1 },
+  { name: "order-4000-retry-create", partitions: 2, replicas: 1 },
+  { name: "order-8000-retry-create", partitions: 2, replicas: 1 },
+  { name: "order-16000-retry-create", partitions: 2, replicas: 1 },
+  { name: "order-dlq-create", partitions: 1, replicas: 1 },
 ];
 
 module.exports = { TOPICS };

@@ -1,7 +1,10 @@
 package com.example.order_async_demo.consumer;
+
+import com.example.order_async_demo.config.OrderTopics;
 import com.example.order_async_demo.model.OrderCreatedEvent;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
 import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
@@ -9,7 +12,6 @@ import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.annotation.Value;
 
 @Slf4j
 @Service
@@ -23,7 +25,7 @@ public class OrderConsumer {
 //            attempts = "5",
 //            // Delay fixo em milisegundos
 //            backoff = @Backoff(delay = 2000),
-//            dltTopicSuffix = ".dlq"
+//            dltTopicSuffix = "-dlq"
 //    )
 
 //    // Nesse caso ele vai criar topicos agrupados pelo tempo de espera ...retry-2000, ...retry-3000
@@ -34,21 +36,31 @@ public class OrderConsumer {
 //                    multiplier = 2.0,   // Multiplicador do exponencial
 //                    maxDelay = 3000     // Tempo máximo de espera entre retries (3s)
 //            ),
-//            dltTopicSuffix = ".dlq"//,
+//            dltTopicSuffix = "-dlq"//,
 //            // Evita criar os tópicos de retry em tempo de execução se você desativou a flag no broker
 //            // autoCreateTopics = "false"
 //    )
 
     // Forma com tempo fixo e menos topicos
+    
+    // Exponential backoff with custom topic names via OrderRetryTopicNamesProviderFactory:
+    // order-create → order-2000-retry-create → order-3000-retry-create → order-dlq-create
+    // Nao eh possivel um topico com nome fixo no retry por padrao para nao bloquear o consumer
+    // Decisao -> https://github.com/spring-projects/spring-kafka/discussions/2639
     @RetryableTopic(
             attempts = "5",
-            backoff = @Backoff(delay = 2000), // Tempo fixo de 2 segundos
-            sameIntervalTopicReuseStrategy = SameIntervalTopicReuseStrategy.SINGLE_TOPIC, // Força a usar apenas UM tópico transitório
-            dltTopicSuffix = ".dlq",
+            backoff = @Backoff(
+                    delay = OrderTopics.RETRY_DELAY_INITIAL_MS,
+                    multiplier = 2.0
+                    //maxDelay = OrderTopics.RETRY_DELAY_MAX_MS
+            ),
+            // Isso faz com que todos do mesmo delay fiquem no mesmo topico
+            sameIntervalTopicReuseStrategy = SameIntervalTopicReuseStrategy.SINGLE_TOPIC,
+            // Evita criar os tópicos de retry em tempo de execução se você desativou a flag no broker
             autoCreateTopics = "false"
     )
     @KafkaListener(
-            topics = "orders.created",
+            topics = OrderTopics.CREATE,
             groupId = "order-processing-group"
     )
     public void consume(

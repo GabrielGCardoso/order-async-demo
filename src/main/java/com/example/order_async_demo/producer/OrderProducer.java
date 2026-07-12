@@ -1,5 +1,6 @@
 package com.example.order_async_demo.producer;
 
+import com.example.order_async_demo.config.OrderTopics;
 import com.example.order_async_demo.model.OrderCreatedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -10,8 +11,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class OrderProducer {
-
-    private static final String TOPIC = "orders.created";
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
@@ -24,7 +23,7 @@ public class OrderProducer {
         );
 
         kafkaTemplate.send(
-                TOPIC,
+                OrderTopics.CREATE,
                 event.orderId(),
                 event
         );
