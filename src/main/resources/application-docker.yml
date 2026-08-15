@@ -7,7 +7,7 @@ spring:
     bootstrap-servers: kafka:9092
 
 kafka:
-  concurrency:
+    concurrency:
     level: 2
 
 payment:

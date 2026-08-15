@@ -10,6 +10,7 @@ Este projeto é um exemplo prático de mensageria assíncrona utilizando **Sprin
 
 *   **Topologia do Kafka:** O tópico de pedidos é configurado com **2 partições**.
 *   **Balanceamento de Carga:** Subimos duas instâncias do microserviço (`order-service-1` e `order-service-2`) no mesmo `groupId`. O Kafka balanceia as partições automaticamente entre as réplicas de consumidores.
+*   **Gateway de pagamento (WireMock):** O consumer chama `POST /payments` num mock. Valor **> 100** devolve **500** e dispara retry + DLQ; o restante é aprovado (200).
 *   **Resiliência (Retries & DLQ):** Configurado com tentativas de reprocessamento em caso de falhas e direcionamento automático para um tópico de **DLQ** se o erro persistir, evitando a perda de mensagens.
 *   **Isolamento de Ambiente:** Uso de Multi-stage Dockerfiles e redes isoladas para garantir que a comunicação interna aconteça sem conflitos com o ambiente local.
 
@@ -22,6 +23,7 @@ Este projeto é um exemplo prático de mensageria assíncrona utilizando **Sprin
 *   Spring para Apache Kafka
 *   Apache Kafka & Zookeeper (Confluent Platform 7.5.0)
 *   Kafka UI (Interface visual para gerenciamento do cluster na porta `8085`)
+*   WireMock (gateway de pagamento mock na porta `8089`)
 *   Docker & Docker Compose
 
 ---
@@ -30,11 +32,13 @@ Este projeto é um exemplo prático de mensageria assíncrona utilizando **Sprin
 
 Você não precisa ter o Java ou o Maven instalados na sua máquina física, o Docker se encarrega de compilar e rodar tudo em containers através do conceito de *Multi-stage build*.
 
-### 1. Subir a Infraestrutura (Kafka e Zookeeper)
-Se você preferir subir primeiro o ecossistema do Kafka para garantir que ele esteja de pé antes das aplicações, execute:
+### 1. Subir a Infraestrutura (Kafka, Zookeeper e WireMock)
+Se você preferir subir primeiro o ecossistema do Kafka (e o mock de pagamento) para garantir que esteja de pé antes das aplicações, execute:
 ```bash
-docker compose up zookeeper kafka kafka-ui -d
+docker compose up zookeeper kafka kafka-ui wiremock -d
 ```
+
+O WireMock fica em `http://localhost:8089`. Sem ele o consumer não consegue processar o pagamento.
 
 ### 2. Criar os tópicos (somente ambiente local)
 Em produção, os tópicos são provisionados pela infra (Terraform, Helm, etc.). Localmente, use o script Node em `scripts/kafka-topics/` — ele **não faz parte** da aplicação Java:
@@ -55,14 +59,14 @@ KAFKA_BOOTSTRAP_SERVERS=localhost:9092 npm run create
 O utilitário verifica tópicos existentes, cria os que faltam e encerra. A aplicação Spring Boot **não** cria tópicos ao subir.
 
 ### 3. Subir as aplicações
-- Para subir as aplicações no Docker (já inclui a criação dos tópicos via serviço `kafka-init`):
+- Para subir as aplicações no Docker (já inclui a criação dos tópicos via serviço `kafka-init` e o WireMock via `depends_on`):
 ```bash
-docker compose up order-service-1 order-service-2
+docker compose up wiremock order-service-1 order-service-2
 ```
 
-- Para desenvolvimento local fora do Docker, crie os tópicos antes de rodar a app:
+- Para desenvolvimento local fora do Docker, crie os tópicos e suba o WireMock antes de rodar a app:
 ```bash
-docker compose up zookeeper kafka kafka-ui -d
+docker compose up zookeeper kafka kafka-ui wiremock -d
 ./scripts/create-kafka-topics.sh
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8083"
 ```
@@ -99,20 +103,22 @@ Por lá você consegue ver as 2 partições ativas, o consumo das mensagens por 
 ## 💡 Desenvolvimento Local (Fora do Docker)
 Se quiser rodar uma instância extra do projeto direto pela sua IDE ou terminal local para testes rápidos, o projeto está configurado com Spring Profiles.
 
-1. Suba o Kafka: `docker compose up zookeeper kafka kafka-ui -d`
+1. Suba o Kafka e o WireMock: `docker compose up zookeeper kafka kafka-ui wiremock -d`
 2. Crie os tópicos: `./scripts/create-kafka-topics.sh`
 3. Rode a aplicação na porta desejada:
 
 ```Bash
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8083"
 ```
-(O projeto usará automaticamente o fallback para localhost:9092 definido no application.yml).
+(O projeto usa `localhost:9092` para o Kafka e `http://localhost:8089` para o pagamento, definidos no `application.yml`.)
+
+Para forçar o caminho de retry/DLQ, envie um pedido com `amount` maior que 100 (o `scripts/batch-gen.sh` já inclui o pedido `121` nesse cenário).
 
 
 ---
 
 ### O que esse README resolve para você:
-1. **Explica o projeto:** Deixa claro para quem olhar (ou para você no futuro) que o projeto tem 2 partições, 2 instâncias e trata erros com Retry/DLQ.
+1. **Explica o projeto:** Deixa claro para quem olhar (ou para você no futuro) que o projeto tem 2 partições, 2 instâncias, mock de pagamento (WireMock) e trata erros com Retry/DLQ.
 2. **Evita dores de cabeça com Docker:** Já deixa documentado o comando `--build` e a limpeza de volumes (`--volumes`), impedindo que o cache do Docker trave o desenvolvimento de novo.
 3. **Facilita o teste:** Coloca os comandos de logs mastigados para você só copiar e colar enquanto testa o fluxo de mensagens.
 

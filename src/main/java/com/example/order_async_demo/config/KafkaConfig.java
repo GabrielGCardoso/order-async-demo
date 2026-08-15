@@ -87,8 +87,9 @@ public class KafkaConfig {
         );
     }
 
-    // Define o comportamento dos consumers
-    // aqui sendo usado para colocar o header dos attempts
+    // Define o comportamento dos consumers.
+    // deliveryAttemptHeader = retry em memória do DefaultErrorHandler
+    // (não é o attempt do @RetryableTopic; esse está em retry_topic-attempts).
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, Object>
     kafkaListenerContainerFactory(

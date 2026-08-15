@@ -3,16 +3,19 @@ package com.example.order_async_demo.consumer;
 import com.example.order_async_demo.client.PaymentClient;
 import com.example.order_async_demo.config.OrderTopics;
 import com.example.order_async_demo.model.OrderCreatedEvent;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.header.Header;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.annotation.RetryableTopic;
+import org.springframework.kafka.retrytopic.RetryTopicHeaders;
 import org.springframework.kafka.retrytopic.SameIntervalTopicReuseStrategy;
-import org.springframework.kafka.support.KafkaHeaders;
-import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.retry.annotation.Backoff;
 import org.springframework.stereotype.Service;
+
+import java.nio.ByteBuffer;
 
 @Slf4j
 @Service
@@ -69,17 +72,12 @@ public class OrderConsumer {
     )
     public void consume(
             OrderCreatedEvent event,
-            ConsumerRecord<String, OrderCreatedEvent> record,
-            @Header(KafkaHeaders.DELIVERY_ATTEMPT) int attempt
+            ConsumerRecord<String, OrderCreatedEvent> record
     ) {
-
-        // Simula o tempo de uma requisição/processamento
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("Thread interrupted during sleep simulation", e);
-        }
+        // KafkaHeaders.DELIVERY_ATTEMPT é o retry em memória do container
+        // (sempre 1 com @RetryableTopic). retry_topic-attempts incrementa
+        // a cada republicação: tópico principal=1, retry=2..n, depois DLQ.
+        int attempt = retryAttempt(record);
 
         // Se a key for a mesma a msg é enviada p/ msm partition
         log.info(
@@ -105,5 +103,20 @@ public class OrderConsumer {
                 "Order processed successfully. orderId={}",
                 event.orderId()
         );
+    }
+
+    private static int retryAttempt(ConsumerRecord<?, ?> record) {
+        Header header = record.headers().lastHeader(RetryTopicHeaders.DEFAULT_HEADER_ATTEMPTS);
+        if (header == null) {
+            return 1;
+        }
+        byte[] value = header.value();
+        if (value.length == Byte.BYTES) {
+            return value[0];
+        }
+        if (value.length == Integer.BYTES) {
+            return ByteBuffer.wrap(value).getInt();
+        }
+        return 1;
     }
 }

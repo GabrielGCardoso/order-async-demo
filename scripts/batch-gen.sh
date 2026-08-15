@@ -25,6 +25,7 @@ orders=(
   '{"orderId": "118", "customerId": "Tricia McMillan", "amount": 29.90}'
   '{"orderId": "119", "customerId": "Zaphod Beeblebrox", "amount": 30.00}'
   '{"orderId": "120", "customerId": "Marvin", "amount": 0.99}'
+  '{"orderId": "121", "customerId": "Failing Gateway", "amount": 150.00}'
 )
 
 echo "🚀 Iniciando o envio de pedidos via cURL..."
