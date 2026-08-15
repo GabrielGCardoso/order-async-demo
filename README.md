@@ -106,7 +106,7 @@ Se quiser rodar uma instância extra do projeto direto pela sua IDE ou terminal 
 ```Bash
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--server.port=8083"
 ```
-(O projeto usará automaticamente o fallback para localhost:9092 definido no application.properties).
+(O projeto usará automaticamente o fallback para localhost:9092 definido no application.yml).
 
 
 ---

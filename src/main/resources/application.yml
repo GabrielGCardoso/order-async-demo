@@ -1,0 +1,28 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: order-async-demo
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      # Não é necessário já que usamos na annotation
+      # group-id: order-processing-group
+      auto-offset-reset: earliest # ordem de execução FIFO
+      enable-auto-commit: false # Commit ao final da execução do consumer
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        enable.idempotence: true # evita que o produtor envie novamente ao fazer retry
+    listener:
+      ack-mode: record
+
+kafka:
+  concurrency: # quantidade de threads para consumir as mensagens
+    level: 2 

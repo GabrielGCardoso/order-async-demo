@@ -1,0 +1,11 @@
+# Sobrescreve para usar o DNS do container do Kafka e a porta dinâmica do Docker
+server:
+  port: ${SERVER_PORT}
+
+spring:
+  kafka:
+    bootstrap-servers: kafka:9092
+
+kafka:
+  concurrency:
+    level: 2
