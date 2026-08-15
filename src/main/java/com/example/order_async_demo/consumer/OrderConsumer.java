@@ -1,5 +1,6 @@
 package com.example.order_async_demo.consumer;
 
+import com.example.order_async_demo.client.PaymentClient;
 import com.example.order_async_demo.config.OrderTopics;
 import com.example.order_async_demo.model.OrderCreatedEvent;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +16,10 @@ import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class OrderConsumer {
+
+    private final PaymentClient paymentClient;
 
     @Value("${server.port:8080}")
     private String serverPort;
@@ -91,12 +95,9 @@ public class OrderConsumer {
                 event.amount()
         );
 
-        /*
-         * Simular erro para testar retry + DLQ
-         */
-        if (event.amount().doubleValue() > 100) {
-            throw new RuntimeException("Fake processing error");
-        }
+        // Gateway de pagamento (WireMock no Docker / nos testes).
+        // Amount > 100 → 500, o que dispara retry + DLQ.
+        paymentClient.process(event);
 
         // Ao chegar ao final do metodo sem exception o ack é acionado
         // quando usado a config spring.kafka.listener.ack-mode=record

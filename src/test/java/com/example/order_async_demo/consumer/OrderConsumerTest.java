@@ -1,7 +1,12 @@
 package com.example.order_async_demo.consumer;
 
+import com.example.order_async_demo.client.PaymentClient;
+import com.example.order_async_demo.client.PaymentProcessingException;
+import com.example.order_async_demo.config.HttpClientConfig;
 import com.example.order_async_demo.config.OrderTopics;
 import com.example.order_async_demo.model.OrderCreatedEvent;
+import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,18 +16,38 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.stubFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+@WireMockTest
 class OrderConsumerTest {
 
     private OrderConsumer consumer;
 
     @BeforeEach
-    void setUp() {
-        consumer = new OrderConsumer();
-        // Server port apenas para a variável do log
-        ReflectionTestUtils.setField(consumer, "serverPort", "8080");
+    void setUp(WireMockRuntimeInfo wmRuntimeInfo) {
+        consumer = new OrderConsumer(new PaymentClient(HttpClientConfig.create(wmRuntimeInfo.getHttpBaseUrl())));
+        //ReflectionTestUtils.setField(consumer, "serverPort", "8080");
+
+        stubFor(post(urlPathEqualTo("/payments"))
+                .withRequestBody(matchingJsonPath("$[?(@.amount > 100)]"))
+                .atPriority(1)
+                .willReturn(aResponse()
+                        .withStatus(500)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"error\":\"Payment declined\"}")));
+
+        stubFor(post(urlPathEqualTo("/payments"))
+                .atPriority(10)
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"status\":\"approved\"}")));
     }
 
     @Test
@@ -30,18 +55,18 @@ class OrderConsumerTest {
         OrderCreatedEvent event = orderEvent(new BigDecimal("100.00"));
         ConsumerRecord<String, OrderCreatedEvent> record = record(event);
 
-        assertThatCode(() -> consumer.consume(event, record, 1))
+        assertThatCode(() -> consumer.consume(event, record))
                 .doesNotThrowAnyException();
     }
 
     @Test
-    void consume_whenAmountExceeds100_throwsFakeProcessingError() {
+    void consume_whenAmountExceeds100_throwsPaymentProcessingError() {
         OrderCreatedEvent event = orderEvent(new BigDecimal("100.01"));
         ConsumerRecord<String, OrderCreatedEvent> record = record(event);
 
-        assertThatThrownBy(() -> consumer.consume(event, record, 2))
-                .isInstanceOf(RuntimeException.class)
-                .hasMessage("Fake processing error");
+        assertThatThrownBy(() -> consumer.consume(event, record))
+                .isInstanceOf(PaymentProcessingException.class)
+                .hasMessageContaining("Payment processing failed");
     }
 
     private static OrderCreatedEvent orderEvent(BigDecimal amount) {
