@@ -114,6 +114,30 @@ Se quiser rodar uma instância extra do projeto direto pela sua IDE ou terminal 
 
 Para forçar o caminho de retry/DLQ, envie um pedido com `amount` maior que 100 (o `scripts/batch-gen.sh` já inclui o pedido `121` nesse cenário).
 
+## 🧪 Testes
+
+Por padrão, `./mvnw test` **não** sobe Docker: a tag `integration` fica de fora. Os testes de integração usam Testcontainers (Kafka) e precisam do Docker.
+
+- Testes unitários:
+```bash
+./mvnw test
+```
+
+- Testes de integração:
+```bash
+./mvnw test -Pintegration
+```
+
+- Todos os testes (unitários + integração):
+```bash
+./mvnw test -Pall
+```
+
+Para ver os containers do Testcontainers sendo criados e destruídos enquanto o teste roda, use outro terminal:
+
+```bash
+watch -n 0.5 'docker ps -a --filter label=org.testcontainers=true --format "table {{.ID}}\t{{.Status}}\t{{.Names}}\t{{.Image}}"'
+```
 
 ---
 
