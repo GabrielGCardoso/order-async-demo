@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+echo "pre-push: rodando testes unitários e checando coverage (>= 70%)"
+exec ./mvnw test
