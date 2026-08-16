@@ -133,6 +133,23 @@ Por padrão, `./mvnw test` **não** sobe Docker: a tag `integration` fica de for
 ./mvnw test -Pall
 ```
 
+`./mvnw test` também gera o relatório JaCoCo em `target/site/jacoco/index.html` e **falha** se o coverage de instruções do projeto ficar abaixo de 70% (`jacoco.minimum` no `pom.xml`).
+
+### Hook pre-push
+Antes de cada `git push`, o hook em `.githooks/pre-push` roda `./mvnw test` (unitários + check de coverage). Se algum teste falhar ou o coverage estiver abaixo de 70%, o push é cancelado.
+
+Num clone novo, ative os hooks uma vez:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Para pular o hook numa emergência:
+
+```bash
+git push --no-verify
+```
+
 Para ver os containers do Testcontainers sendo criados e destruídos enquanto o teste roda, use outro terminal:
 
 ```bash
